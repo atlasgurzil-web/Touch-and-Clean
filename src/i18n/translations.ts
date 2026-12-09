@@ -63,10 +63,16 @@ export interface TranslationSchema {
       fullNamePlaceholder: string;
       phoneLabel: string;
       phonePlaceholder: string;
+      deliveryModeLabel: string;
+      deliveryHome: string;
+      deliveryHomeDesc: string;
+      deliveryDesk: string;
+      deliveryDeskDesc: string;
       wilayaLabel: string;
       communeLabel: string;
       communePlaceholder: string;
       addressLabel: string;
+      addressOptionalLabel: string;
       addressPlaceholder: string;
       quantityLabel: string;
       perPack: string;
@@ -89,6 +95,7 @@ export interface TranslationSchema {
       totalLabel: string;
       submitIdle: string;
       submitLoading: string;
+      whatsappOrderCta: string;
     };
     confirmed: {
       eyebrow: string;
@@ -98,8 +105,10 @@ export interface TranslationSchema {
       messagePart3: string;
       productLabel: string;
       destinationLabel: string;
+      deliveryModeLabel: string;
       communeLabel: string;
       totalLabel: string;
+      whatsappConfirmCta: string;
       newOrderCta: string;
     };
   };
@@ -230,10 +239,16 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
         fullNamePlaceholder: 'Ex : Amine Benali',
         phoneLabel: 'Téléphone (Algérie) *',
         phonePlaceholder: '0550 00 00 00',
+        deliveryModeLabel: 'Mode de livraison (Noest) *',
+        deliveryHome: 'À domicile',
+        deliveryHomeDesc: 'Livré chez vous',
+        deliveryDesk: 'Stop Desk (Bureau)',
+        deliveryDeskDesc: 'Retrait en agence',
         wilayaLabel: 'Wilaya (58 wilayas) *',
         communeLabel: 'Commune *',
         communePlaceholder: 'Ex : Hydra, El Mouradia...',
-        addressLabel: 'Adresse de livraison *',
+        addressLabel: 'Adresse de livraison',
+        addressOptionalLabel: 'Optionnel en Stop Desk',
         addressPlaceholder: 'Rue, cité, bâtiment ou point de repère',
         quantityLabel: 'Quantité de packs',
         perPack: '/ pack',
@@ -255,22 +270,25 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       summary: {
         deliveryPrefix: 'Livraison',
         estimatedNote:
-          '* Tarif de livraison estimatif, confirmé lors de l’appel de validation.',
+          '* Tarif de livraison estimatif, confirmé lors de l’appel ou sur WhatsApp.',
         totalLabel: 'Total à payer à la livraison',
         submitIdle: 'Commander et payer à la livraison',
         submitLoading: 'Enregistrement en cours...',
+        whatsappOrderCta: 'Ou commander directement via WhatsApp',
       },
       confirmed: {
         eyebrow: 'Commande enregistrée',
         greetingPrefix: 'Merci,',
         messagePart1: 'Votre commande',
         messagePart2:
-          'a bien été enregistrée. Nous vous contacterons par téléphone au',
+          'a bien été enregistrée. Nous vous contacterons par téléphone ou WhatsApp au',
         messagePart3: 'pour confirmer l’expédition.',
         productLabel: 'Produit',
         destinationLabel: 'Destination',
+        deliveryModeLabel: 'Mode de livraison',
         communeLabel: 'Commune',
         totalLabel: 'Total estimé à la livraison',
+        whatsappConfirmCta: 'Confirmer ma commande sur WhatsApp',
         newOrderCta: 'Passer une autre commande',
       },
     },
@@ -417,10 +435,16 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
         fullNamePlaceholder: 'مثال: أمين بن علي',
         phoneLabel: 'رقم الهاتف (الجزائر) *',
         phonePlaceholder: '0550 00 00 00',
+        deliveryModeLabel: 'طريقة التوصيل (Noest) *',
+        deliveryHome: 'توصيل للمنزل',
+        deliveryHomeDesc: 'إلى عنوانك',
+        deliveryDesk: 'توصيل للمكتب (Stop Desk)',
+        deliveryDeskDesc: 'استلام من الوكالة',
         wilayaLabel: 'الولاية (58 ولاية) *',
         communeLabel: 'البلدية *',
         communePlaceholder: 'مثال: حيدرة، المرادية...',
-        addressLabel: 'عنوان التوصيل *',
+        addressLabel: 'عنوان التوصيل',
+        addressOptionalLabel: 'اختياري في المكتب',
         addressPlaceholder: 'الشارع، الحي، العمارة أو معلم قريب',
         quantityLabel: 'عدد الباقات',
         perPack: '/ باقة',
@@ -441,21 +465,24 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       summary: {
         deliveryPrefix: 'التوصيل',
         estimatedNote:
-          '* سعر التوصيل تقديري، يتم تأكيده خلال مكالمة تأكيد الطلب.',
+          '* سعر التوصيل تقديري، يتم تأكيده عبر الهاتف أو واتساب.',
         totalLabel: 'المجموع للدفع عند الاستلام',
         submitIdle: 'تأكيد الطلب والدفع عند الاستلام',
         submitLoading: 'جاري تسجيل الطلب...',
+        whatsappOrderCta: 'أو اطلب مباشرة عبر واتساب',
       },
       confirmed: {
         eyebrow: 'تم تسجيل الطلب',
         greetingPrefix: 'شكراً لك،',
         messagePart1: 'تم تسجيل طلبك رقم',
-        messagePart2: 'بنجاح. سنتواصل معك هاتفياً على الرقم',
+        messagePart2: 'بنجاح. سنتواصل معك عبر الهاتف أو واتساب على الرقم',
         messagePart3: 'لتأكيد الشحن.',
         productLabel: 'المنتج',
         destinationLabel: 'الوجهة',
+        deliveryModeLabel: 'طريقة التوصيل',
         communeLabel: 'البلدية',
         totalLabel: 'المجموع التقديري عند الاستلام',
+        whatsappConfirmCta: 'تأكيد طلبي عبر واتساب',
         newOrderCta: 'إجراء طلب آخر',
       },
     },

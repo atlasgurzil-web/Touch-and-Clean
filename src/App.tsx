@@ -18,9 +18,15 @@ import {
   Play,
   Pause,
   Globe,
+  Home,
+  Building2,
 } from 'lucide-react';
 
-import { WILAYAS_ALGERIE } from './data/wilayas';
+import {
+  WILAYAS_ALGERIE,
+  getWilayaDeliveryFee,
+  type DeliveryMode,
+} from './data/wilayas';
 import { TRANSLATIONS, type Lang, type TranslationSchema } from './i18n/translations';
 
 import heroTravertinImg from './assets/stylus-hero-travertin.jpg';
@@ -46,6 +52,15 @@ const PRODUCT_CONFIG = {
     instagramHref: 'https://instagram.com',
   },
   storageKey: 'touch_and_clean_orders_v1',
+  /**
+   * Configuration prête pour l'API NOEST Express (app.noest-dz.com).
+   * En production, passer par un endpoint serverless (/api/noest-order)
+   * afin de garder api_token et user_guid côté serveur.
+   */
+  noest: {
+    enabled: false,
+    endpoint: '/api/noest-order',
+  },
 };
 
 // ============================================================================
@@ -80,6 +95,7 @@ interface OrderCustomer {
   wilayaName: string;
   commune: string;
   address: string;
+  deliveryMode: DeliveryMode;
 }
 
 interface OrderInput {
@@ -97,6 +113,90 @@ interface OrderRecord extends OrderInput {
   createdAt: string;
   status: string;
   paymentMethod: string;
+  noestPayload: NoestOrderPayload;
+}
+
+interface NoestOrderPayload {
+  reference: string;
+  client: string;
+  phone: string;
+  adresse: string;
+  wilaya_id: number;
+  commune: string;
+  montant: number;
+  produit: string;
+  poids: number;
+  type_id: number;
+  stop_desk: 0 | 1;
+}
+
+function normalizeAlgerianPhone(raw: string): string {
+  const stripped = raw.replace(/[\s.-]/g, '');
+  if (stripped.startsWith('+213')) {
+    return `0${stripped.slice(4)}`;
+  }
+  if (stripped.startsWith('00213')) {
+    return `0${stripped.slice(5)}`;
+  }
+  return stripped;
+}
+
+function buildNoestPayload(
+  orderId: string,
+  orderInput: OrderInput
+): NoestOrderPayload {
+  const { customer } = orderInput;
+  const isDesk = customer.deliveryMode === 'desk';
+  return {
+    reference: orderId,
+    client: customer.fullName,
+    phone: customer.phone,
+    adresse: isDesk
+      ? `Stop Desk — ${customer.commune}`
+      : customer.address,
+    wilaya_id: Number.parseInt(customer.wilayaCode, 10) || 16,
+    commune: customer.commune,
+    montant: orderInput.estimatedTotal,
+    produit: `${orderInput.product} x${orderInput.quantity}`,
+    poids: 1,
+    type_id: 1,
+    stop_desk: isDesk ? 1 : 0,
+  };
+}
+
+function buildWhatsAppOrderUrl(params: {
+  orderId?: string;
+  product: string;
+  quantity: number;
+  fullName: string;
+  phone: string;
+  wilayaLabel: string;
+  commune: string;
+  address: string;
+  deliveryMode: DeliveryMode;
+  totalAmount: number;
+}) {
+  const lines = [
+    params.orderId
+      ? `Bonjour, je confirme ma commande ${params.orderId} :`
+      : 'Bonjour, je souhaite commander :',
+    `• Produit : ${params.product} x${params.quantity}`,
+    params.fullName ? `• Nom : ${params.fullName}` : '',
+    params.phone ? `• Tél : ${params.phone}` : '',
+    `• Wilaya : ${params.wilayaLabel}`,
+    params.commune ? `• Commune : ${params.commune}` : '',
+    `• Livraison : ${
+      params.deliveryMode === 'desk' ? 'Stop Desk (Bureau)' : 'À domicile'
+    }`,
+    params.deliveryMode === 'home' && params.address
+      ? `• Adresse : ${params.address}`
+      : '',
+    `• Total estimé : ${params.totalAmount} DA`,
+  ].filter(Boolean);
+
+  return `${PRODUCT_CONFIG.contact.whatsappHref}?text=${encodeURIComponent(
+    lines.join('\n')
+  )}`;
 }
 
 const OrderService = {
@@ -115,15 +215,29 @@ const OrderService = {
       'storageInvalid' | 'storageVerify' | 'genericSubmit'
     >
   ): Promise<{ ok: true; order: OrderRecord } | { ok: false; error: string }> {
+    const id = this.generateOrderId();
+    const noestPayload = buildNoestPayload(id, orderInput);
     const orderRecord: OrderRecord = {
-      id: this.generateOrderId(),
+      id,
       createdAt: new Date().toISOString(),
       status: 'pending_confirmation',
       paymentMethod: 'COD',
+      noestPayload,
       ...orderInput,
     };
 
     try {
+      if (PRODUCT_CONFIG.noest.enabled) {
+        const res = await fetch(PRODUCT_CONFIG.noest.endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(noestPayload),
+        });
+        if (!res.ok) {
+          throw new Error(storageErrors.genericSubmit);
+        }
+      }
+
       const existingRaw = window.localStorage.getItem(PRODUCT_CONFIG.storageKey);
       const existingOrders = existingRaw ? JSON.parse(existingRaw) : [];
       if (!Array.isArray(existingOrders)) {
@@ -738,6 +852,7 @@ export default function App() {
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
+    deliveryMode: 'home' as DeliveryMode,
     wilayaCode: '16',
     commune: '',
     address: '',
@@ -776,8 +891,19 @@ export default function App() {
   );
 
   const subtotal = PRODUCT_CONFIG.unitPrice * formData.quantity;
-  const deliveryFee = selectedWilaya.fee;
+  const deliveryFee = getWilayaDeliveryFee(selectedWilaya, formData.deliveryMode);
   const totalAmount = subtotal + deliveryFee;
+
+  useEffect(() => {
+    if (isOrderSectionVisible && !hasTrackedCheckout) {
+      MetaPixel.track('InitiateCheckout', {
+        content_name: PRODUCT_CONFIG.name,
+        value: totalAmount,
+        currency: 'DZD',
+      });
+      setHasTrackedCheckout(true);
+    }
+  }, [isOrderSectionVisible, hasTrackedCheckout, totalAmount]);
 
   const scrollToOrder = () => {
     if (!hasTrackedCheckout) {
@@ -799,7 +925,7 @@ export default function App() {
     if (!formData.fullName.trim() || formData.fullName.trim().length < 3) {
       errors.fullName = t.order.errors.fullName;
     }
-    const cleanPhone = formData.phone.replace(/[\s.-]/g, '');
+    const cleanPhone = normalizeAlgerianPhone(formData.phone);
     if (!/^0[567]\d{8}$/.test(cleanPhone)) {
       errors.phone = t.order.errors.phone;
     }
@@ -809,7 +935,10 @@ export default function App() {
     if (!formData.commune.trim() || formData.commune.trim().length < 2) {
       errors.commune = t.order.errors.commune;
     }
-    if (!formData.address.trim() || formData.address.trim().length < 5) {
+    if (
+      formData.deliveryMode === 'home' &&
+      (!formData.address.trim() || formData.address.trim().length < 5)
+    ) {
       errors.address = t.order.errors.address;
     }
     return errors;
@@ -847,11 +976,13 @@ export default function App() {
       estimatedTotal: totalAmount,
       customer: {
         fullName: formData.fullName.trim(),
-        phone: formData.phone.replace(/[\s.-]/g, ''),
+        phone: normalizeAlgerianPhone(formData.phone),
+        deliveryMode: formData.deliveryMode,
         wilayaCode: selectedWilaya.code,
         wilayaName: selectedWilaya.nameFr,
         commune: formData.commune.trim(),
-        address: formData.address.trim(),
+        address:
+          formData.deliveryMode === 'desk' ? '' : formData.address.trim(),
       },
     };
 
@@ -878,6 +1009,7 @@ export default function App() {
     setFormData({
       fullName: '',
       phone: '',
+      deliveryMode: 'home',
       wilayaCode: '16',
       commune: '',
       address: '',
@@ -1007,7 +1139,481 @@ export default function App() {
         </section>
 
         {/* ====================================================================
-            3. VIDÉO PILOTÉE AU SCROLL (SCROLL-SCRUBBING)
+            3. SECTION COMMANDE RAPIDE (PARCOURS E-COMMERCE ALGÉRIEN COD / NOEST)
+        ==================================================================== */}
+        <section
+          id="commander"
+          ref={orderSectionRef}
+          className="py-16 md:py-24 px-4 sm:px-6 lg:px-8 border-t border-[#E6E2DA] bg-[#FFFFFF]"
+        >
+          <div className="max-w-3xl mx-auto">
+            <div className="text-center mb-8 sm:mb-10">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#8C6D46] font-medium">
+                {t.order.eyebrow}
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#111111] mt-2">
+                {t.order.title}
+              </h2>
+              <p className="text-sm sm:text-base text-[#5A5854] mt-3">
+                {t.order.subtitle}
+              </p>
+            </div>
+
+            {confirmedOrder ? (
+              <div className="rounded-[24px] bg-[#F7F6F2] border border-[#D8D3C9] p-6 sm:p-10 text-center">
+                <div className="w-12 h-12 rounded-full bg-[#111111] text-[#F7F6F2] flex items-center justify-center mx-auto mb-5">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <p className="text-xs uppercase tracking-[0.18em] text-[#8C6D46] font-medium">
+                  {t.order.confirmed.eyebrow}
+                </p>
+                <h3 className="text-2xl sm:text-3xl font-semibold text-[#111111] mt-2">
+                  {t.order.confirmed.greetingPrefix}{' '}
+                  {confirmedOrder.customer.fullName}
+                </h3>
+                <p className="text-sm text-[#5A5854] mt-3 max-w-md mx-auto leading-relaxed">
+                  {t.order.confirmed.messagePart1}{' '}
+                  <strong dir="ltr" className="text-[#111111] inline-block">
+                    {confirmedOrder.id}
+                  </strong>{' '}
+                  {t.order.confirmed.messagePart2}{' '}
+                  <strong dir="ltr" className="text-[#111111] inline-block">
+                    {confirmedOrder.customer.phone}
+                  </strong>{' '}
+                  {t.order.confirmed.messagePart3}
+                </p>
+
+                <div className="mt-7 rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA] p-5 text-start text-sm space-y-2.5 max-w-md mx-auto">
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5A5854]">
+                      {t.order.confirmed.productLabel}
+                    </span>
+                    <span className="font-medium text-[#111111]">
+                      {t.meta.productName} × {confirmedOrder.quantity}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5A5854]">
+                      {t.order.confirmed.destinationLabel}
+                    </span>
+                    <span className="font-medium text-[#111111]">
+                      {confirmedOrder.customer.wilayaCode} —{' '}
+                      {(() => {
+                        const w = WILAYAS_ALGERIE.find(
+                          (item) =>
+                            item.code === confirmedOrder.customer.wilayaCode
+                        );
+                        return w
+                          ? lang === 'ar'
+                            ? w.nameAr
+                            : w.nameFr
+                          : confirmedOrder.customer.wilayaName;
+                      })()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5A5854]">
+                      {t.order.confirmed.deliveryModeLabel}
+                    </span>
+                    <span className="font-medium text-[#111111]">
+                      {confirmedOrder.customer.deliveryMode === 'desk'
+                        ? t.order.fields.deliveryDesk
+                        : t.order.fields.deliveryHome}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5A5854]">
+                      {t.order.confirmed.communeLabel}
+                    </span>
+                    <span className="font-medium text-[#111111]">
+                      {confirmedOrder.customer.commune}
+                    </span>
+                  </div>
+                  <div className="pt-2.5 border-t border-[#E6E2DA] flex justify-between gap-3 text-base font-semibold">
+                    <span>{t.order.confirmed.totalLabel}</span>
+                    <span>{formatDZD(confirmedOrder.estimatedTotal, lang)}</span>
+                  </div>
+                </div>
+
+                <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <a
+                    href={buildWhatsAppOrderUrl({
+                      orderId: confirmedOrder.id,
+                      product: t.meta.productName,
+                      quantity: confirmedOrder.quantity,
+                      fullName: confirmedOrder.customer.fullName,
+                      phone: confirmedOrder.customer.phone,
+                      wilayaLabel: `${confirmedOrder.customer.wilayaCode} - ${confirmedOrder.customer.wilayaName}`,
+                      commune: confirmedOrder.customer.commune,
+                      address: confirmedOrder.customer.address,
+                      deliveryMode: confirmedOrder.customer.deliveryMode,
+                      totalAmount: confirmedOrder.estimatedTotal,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#111111] text-[#F7F6F2] text-sm font-medium hover:bg-[#2A2927] transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    {t.order.confirmed.whatsappConfirmCta}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={resetForNewOrder}
+                    className="w-full sm:w-auto px-6 py-3 rounded-full border border-[#D8D3C9] text-sm font-medium text-[#111111] hover:bg-[#EFECE6] transition-colors cursor-pointer"
+                  >
+                    {t.order.confirmed.newOrderCta}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="rounded-[24px] bg-[#F7F6F2] border border-[#E6E2DA] p-6 sm:p-10 space-y-6"
+              >
+                <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA]">
+                  <img
+                    src={orderPackThumbImg}
+                    alt={t.meta.productName}
+                    loading="lazy"
+                    className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#E2DDD4]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-[#111111] truncate">
+                      {t.meta.productName}
+                    </div>
+                    <div className="text-xs text-[#8C6D46] mt-0.5">
+                      {t.hero.stageLeftBadge} • {t.hero.stageRightBadge}
+                    </div>
+                  </div>
+                  <div className="text-sm sm:text-base font-semibold text-[#111111] shrink-0">
+                    {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
+                  </div>
+                </div>
+
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-start gap-3"
+                  >
+                    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label
+                      htmlFor="fullName"
+                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
+                    >
+                      {t.order.fields.fullNameLabel}
+                    </label>
+                    <input
+                      id="fullName"
+                      type="text"
+                      autoComplete="name"
+                      placeholder={t.order.fields.fullNamePlaceholder}
+                      value={formData.fullName}
+                      onChange={(e) => handleFieldChange('fullName', e.target.value)}
+                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
+                        formErrors.fullName ? 'border-red-400' : 'border-[#DDD8CE]'
+                      }`}
+                    />
+                    {formErrors.fullName && (
+                      <p className="mt-1.5 text-xs text-red-600">
+                        {formErrors.fullName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="phone"
+                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
+                    >
+                      {t.order.fields.phoneLabel}
+                    </label>
+                    <input
+                      id="phone"
+                      type="tel"
+                      dir="ltr"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder={t.order.fields.phonePlaceholder}
+                      value={formData.phone}
+                      onChange={(e) => handleFieldChange('phone', e.target.value)}
+                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] rtl:text-right focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
+                        formErrors.phone ? 'border-red-400' : 'border-[#DDD8CE]'
+                      }`}
+                    />
+                    {formErrors.phone && (
+                      <p className="mt-1.5 text-xs text-red-600">
+                        {formErrors.phone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2">
+                    {t.order.fields.deliveryModeLabel}
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(['home', 'desk'] as const).map((mode) => {
+                      const active = formData.deliveryMode === mode;
+                      const fee = getWilayaDeliveryFee(selectedWilaya, mode);
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => handleFieldChange('deliveryMode', mode)}
+                          className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border text-start transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#FFFFFF] border-[#111111] ring-1 ring-[#111111]'
+                              : 'bg-[#FFFFFF]/70 border-[#DDD8CE] hover:bg-[#FFFFFF]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                                active
+                                  ? 'bg-[#111111] text-[#F7F6F2]'
+                                  : 'bg-[#EFECE6] text-[#5A5854]'
+                              }`}
+                            >
+                              {mode === 'home' ? (
+                                <Home className="w-4 h-4" />
+                              ) : (
+                                <Building2 className="w-4 h-4" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-medium text-[#111111] truncate">
+                                {mode === 'home'
+                                  ? t.order.fields.deliveryHome
+                                  : t.order.fields.deliveryDesk}
+                              </div>
+                              <div className="text-xs text-[#5A5854] truncate">
+                                {mode === 'home'
+                                  ? t.order.fields.deliveryHomeDesc
+                                  : t.order.fields.deliveryDeskDesc}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="text-xs sm:text-sm font-semibold text-[#8C6D46] shrink-0">
+                            {formatDZD(fee, lang)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label
+                      htmlFor="wilaya"
+                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
+                    >
+                      {t.order.fields.wilayaLabel}
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="wilaya"
+                        value={formData.wilayaCode}
+                        onChange={(e) =>
+                          handleFieldChange('wilayaCode', e.target.value)
+                        }
+                        className="w-full appearance-none px-4 py-3.5 pe-10 rounded-xl bg-[#FFFFFF] border border-[#DDD8CE] text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
+                      >
+                        {WILAYAS_ALGERIE.map((w) => (
+                          <option key={w.code} value={w.code}>
+                            {w.code} — {lang === 'ar' ? w.nameAr : w.nameFr} (
+                            {formatDZD(
+                              getWilayaDeliveryFee(w, formData.deliveryMode),
+                              lang
+                            )}
+                            )
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-[#5A5854] absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="commune"
+                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
+                    >
+                      {t.order.fields.communeLabel}
+                    </label>
+                    <input
+                      id="commune"
+                      type="text"
+                      placeholder={t.order.fields.communePlaceholder}
+                      value={formData.commune}
+                      onChange={(e) => handleFieldChange('commune', e.target.value)}
+                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
+                        formErrors.commune ? 'border-red-400' : 'border-[#DDD8CE]'
+                      }`}
+                    />
+                    {formErrors.commune && (
+                      <p className="mt-1.5 text-xs text-red-600">
+                        {formErrors.commune}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {formData.deliveryMode === 'home' && (
+                  <div>
+                    <label
+                      htmlFor="address"
+                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
+                    >
+                      {t.order.fields.addressLabel} *
+                    </label>
+                    <input
+                      id="address"
+                      type="text"
+                      autoComplete="street-address"
+                      placeholder={t.order.fields.addressPlaceholder}
+                      value={formData.address}
+                      onChange={(e) => handleFieldChange('address', e.target.value)}
+                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
+                        formErrors.address ? 'border-red-400' : 'border-[#DDD8CE]'
+                      }`}
+                    />
+                    {formErrors.address && (
+                      <p className="mt-1.5 text-xs text-red-600">
+                        {formErrors.address}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between py-3 px-4 rounded-xl bg-[#FFFFFF] border border-[#DDD8CE]">
+                  <div>
+                    <span className="text-sm font-medium text-[#111111]">
+                      {t.order.fields.quantityLabel}
+                    </span>
+                    <p className="text-xs text-[#5A5854]">
+                      {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}{' '}
+                      {t.order.fields.perPack}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      aria-label={t.order.fields.decreaseQty}
+                      onClick={() =>
+                        handleFieldChange(
+                          'quantity',
+                          Math.max(1, formData.quantity - 1)
+                        )
+                      }
+                      className="w-9 h-9 rounded-full border border-[#DDD8CE] flex items-center justify-center text-[#111111] hover:bg-[#EFECE6] cursor-pointer"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="w-6 text-center text-sm font-semibold">
+                      {formData.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t.order.fields.increaseQty}
+                      onClick={() =>
+                        handleFieldChange(
+                          'quantity',
+                          Math.min(10, formData.quantity + 1)
+                        )
+                      }
+                      className="w-9 h-9 rounded-full border border-[#DDD8CE] flex items-center justify-center text-[#111111] hover:bg-[#EFECE6] cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA] p-5 space-y-3 text-sm">
+                  <div className="flex justify-between text-[#5A5854]">
+                    <span>
+                      {t.meta.productName} × {formData.quantity}
+                    </span>
+                    <span className="text-[#111111] font-medium">
+                      {formatDZD(subtotal, lang)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[#5A5854]">
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#8C6D46]" />
+                      {t.order.summary.deliveryPrefix} (
+                      {lang === 'ar'
+                        ? selectedWilaya.nameAr
+                        : selectedWilaya.nameFr}
+                      {' · '}
+                      {formData.deliveryMode === 'desk'
+                        ? t.order.fields.deliveryDesk
+                        : t.order.fields.deliveryHome}
+                      )
+                    </span>
+                    <span className="text-[#111111] font-medium">
+                      {formatDZD(deliveryFee, lang)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#7A7770]">
+                    {t.order.summary.estimatedNote}
+                  </p>
+                  <div className="pt-3 border-t border-[#E6E2DA] flex justify-between items-baseline">
+                    <span className="font-semibold text-[#111111]">
+                      {t.order.summary.totalLabel}
+                    </span>
+                    <span className="text-xl font-semibold text-[#111111]">
+                      {formatDZD(totalAmount, lang)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full py-4 px-6 rounded-full bg-[#111111] text-[#F7F6F2] text-sm sm:text-base font-medium hover:bg-[#2A2927] disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    {isSubmitting
+                      ? t.order.summary.submitLoading
+                      : t.order.summary.submitIdle}
+                  </button>
+
+                  <a
+                    href={buildWhatsAppOrderUrl({
+                      product: t.meta.productName,
+                      quantity: formData.quantity,
+                      fullName: formData.fullName.trim(),
+                      phone: normalizeAlgerianPhone(formData.phone),
+                      wilayaLabel: `${selectedWilaya.code} - ${selectedWilaya.nameFr}`,
+                      commune: formData.commune.trim(),
+                      address: formData.address.trim(),
+                      deliveryMode: formData.deliveryMode,
+                      totalAmount,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 px-6 rounded-full border border-[#D8D3C9] bg-[#FFFFFF] text-[#111111] text-sm font-medium hover:bg-[#EFECE6] transition-colors inline-flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle className="w-4 h-4 text-[#8C6D46]" />
+                    {t.order.summary.whatsappOrderCta}
+                  </a>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+
+        {/* ====================================================================
+            4. VIDÉO PILOTÉE AU SCROLL (SCROLL-SCRUBBING)
         ==================================================================== */}
         <ScrollVideoShowcase reducedMotion={reducedMotion} t={t.video} />
 
@@ -1110,361 +1716,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* ====================================================================
-            6. SECTION COMMANDE (PARCOURS E-COMMERCE ALGÉRIEN COD)
-        ==================================================================== */}
-        <section
-          id="commander"
-          ref={orderSectionRef}
-          className="py-20 md:py-28 px-4 sm:px-6 lg:px-8 border-t border-[#E6E2DA] bg-[#FFFFFF]"
-        >
-          <div className="max-w-3xl mx-auto">
-            <div className="text-center mb-10">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#8C6D46] font-medium">
-                {t.order.eyebrow}
-              </p>
-              <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#111111] mt-2">
-                {t.order.title}
-              </h2>
-              <p className="text-sm sm:text-base text-[#5A5854] mt-3">
-                {t.order.subtitle}
-              </p>
-            </div>
-
-            {confirmedOrder ? (
-              <div className="rounded-[24px] bg-[#F7F6F2] border border-[#D8D3C9] p-6 sm:p-10 text-center">
-                <div className="w-12 h-12 rounded-full bg-[#111111] text-[#F7F6F2] flex items-center justify-center mx-auto mb-5">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <p className="text-xs uppercase tracking-[0.18em] text-[#8C6D46] font-medium">
-                  {t.order.confirmed.eyebrow}
-                </p>
-                <h3 className="text-2xl sm:text-3xl font-semibold text-[#111111] mt-2">
-                  {t.order.confirmed.greetingPrefix}{' '}
-                  {confirmedOrder.customer.fullName}
-                </h3>
-                <p className="text-sm text-[#5A5854] mt-3 max-w-md mx-auto leading-relaxed">
-                  {t.order.confirmed.messagePart1}{' '}
-                  <strong dir="ltr" className="text-[#111111] inline-block">
-                    {confirmedOrder.id}
-                  </strong>{' '}
-                  {t.order.confirmed.messagePart2}{' '}
-                  <strong dir="ltr" className="text-[#111111] inline-block">
-                    {confirmedOrder.customer.phone}
-                  </strong>{' '}
-                  {t.order.confirmed.messagePart3}
-                </p>
-
-                <div className="mt-7 rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA] p-5 text-start text-sm space-y-2.5 max-w-md mx-auto">
-                  <div className="flex justify-between gap-3">
-                    <span className="text-[#5A5854]">
-                      {t.order.confirmed.productLabel}
-                    </span>
-                    <span className="font-medium text-[#111111]">
-                      {t.meta.productName} × {confirmedOrder.quantity}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-[#5A5854]">
-                      {t.order.confirmed.destinationLabel}
-                    </span>
-                    <span className="font-medium text-[#111111]">
-                      {confirmedOrder.customer.wilayaCode} —{' '}
-                      {(() => {
-                        const w = WILAYAS_ALGERIE.find(
-                          (item) =>
-                            item.code === confirmedOrder.customer.wilayaCode
-                        );
-                        return w
-                          ? lang === 'ar'
-                            ? w.nameAr
-                            : w.nameFr
-                          : confirmedOrder.customer.wilayaName;
-                      })()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-[#5A5854]">
-                      {t.order.confirmed.communeLabel}
-                    </span>
-                    <span className="font-medium text-[#111111]">
-                      {confirmedOrder.customer.commune}
-                    </span>
-                  </div>
-                  <div className="pt-2.5 border-t border-[#E6E2DA] flex justify-between gap-3 text-base font-semibold">
-                    <span>{t.order.confirmed.totalLabel}</span>
-                    <span>{formatDZD(confirmedOrder.estimatedTotal, lang)}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={resetForNewOrder}
-                  className="mt-7 px-6 py-3 rounded-full border border-[#D8D3C9] text-sm font-medium text-[#111111] hover:bg-[#EFECE6] transition-colors cursor-pointer"
-                >
-                  {t.order.confirmed.newOrderCta}
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleSubmit}
-                noValidate
-                className="rounded-[24px] bg-[#F7F6F2] border border-[#E6E2DA] p-6 sm:p-10 space-y-6"
-              >
-                <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA]">
-                  <img
-                    src={orderPackThumbImg}
-                    alt={t.meta.productName}
-                    loading="lazy"
-                    className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#E2DDD4]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-[#111111] truncate">
-                      {t.meta.productName}
-                    </div>
-                    <div className="text-xs text-[#8C6D46] mt-0.5">
-                      {t.hero.stageLeftBadge} • {t.hero.stageRightBadge}
-                    </div>
-                  </div>
-                  <div className="text-sm sm:text-base font-semibold text-[#111111] shrink-0">
-                    {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
-                  </div>
-                </div>
-
-                {submitError && (
-                  <div
-                    role="alert"
-                    className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-start gap-3"
-                  >
-                    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                    <span>{submitError}</span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label
-                      htmlFor="fullName"
-                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
-                    >
-                      {t.order.fields.fullNameLabel}
-                    </label>
-                    <input
-                      id="fullName"
-                      type="text"
-                      autoComplete="name"
-                      placeholder={t.order.fields.fullNamePlaceholder}
-                      value={formData.fullName}
-                      onChange={(e) => handleFieldChange('fullName', e.target.value)}
-                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
-                        formErrors.fullName ? 'border-red-400' : 'border-[#DDD8CE]'
-                      }`}
-                    />
-                    {formErrors.fullName && (
-                      <p className="mt-1.5 text-xs text-red-600">
-                        {formErrors.fullName}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="phone"
-                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
-                    >
-                      {t.order.fields.phoneLabel}
-                    </label>
-                    <input
-                      id="phone"
-                      type="tel"
-                      dir="ltr"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      placeholder={t.order.fields.phonePlaceholder}
-                      value={formData.phone}
-                      onChange={(e) => handleFieldChange('phone', e.target.value)}
-                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] rtl:text-right focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
-                        formErrors.phone ? 'border-red-400' : 'border-[#DDD8CE]'
-                      }`}
-                    />
-                    {formErrors.phone && (
-                      <p className="mt-1.5 text-xs text-red-600">
-                        {formErrors.phone}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label
-                      htmlFor="wilaya"
-                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
-                    >
-                      {t.order.fields.wilayaLabel}
-                    </label>
-                    <div className="relative">
-                      <select
-                        id="wilaya"
-                        value={formData.wilayaCode}
-                        onChange={(e) =>
-                          handleFieldChange('wilayaCode', e.target.value)
-                        }
-                        className="w-full appearance-none px-4 py-3.5 pe-10 rounded-xl bg-[#FFFFFF] border border-[#DDD8CE] text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
-                      >
-                        {WILAYAS_ALGERIE.map((w) => (
-                          <option key={w.code} value={w.code}>
-                            {w.code} — {lang === 'ar' ? w.nameAr : w.nameFr} (
-                            {formatDZD(w.fee, lang)})
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-[#5A5854] absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="commune"
-                      className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
-                    >
-                      {t.order.fields.communeLabel}
-                    </label>
-                    <input
-                      id="commune"
-                      type="text"
-                      placeholder={t.order.fields.communePlaceholder}
-                      value={formData.commune}
-                      onChange={(e) => handleFieldChange('commune', e.target.value)}
-                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
-                        formErrors.commune ? 'border-red-400' : 'border-[#DDD8CE]'
-                      }`}
-                    />
-                    {formErrors.commune && (
-                      <p className="mt-1.5 text-xs text-red-600">
-                        {formErrors.commune}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="address"
-                    className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
-                  >
-                    {t.order.fields.addressLabel}
-                  </label>
-                  <input
-                    id="address"
-                    type="text"
-                    autoComplete="street-address"
-                    placeholder={t.order.fields.addressPlaceholder}
-                    value={formData.address}
-                    onChange={(e) => handleFieldChange('address', e.target.value)}
-                    className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
-                      formErrors.address ? 'border-red-400' : 'border-[#DDD8CE]'
-                    }`}
-                  />
-                  {formErrors.address && (
-                    <p className="mt-1.5 text-xs text-red-600">
-                      {formErrors.address}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between py-3 px-4 rounded-xl bg-[#FFFFFF] border border-[#DDD8CE]">
-                  <div>
-                    <span className="text-sm font-medium text-[#111111]">
-                      {t.order.fields.quantityLabel}
-                    </span>
-                    <p className="text-xs text-[#5A5854]">
-                      {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}{' '}
-                      {t.order.fields.perPack}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      aria-label={t.order.fields.decreaseQty}
-                      onClick={() =>
-                        handleFieldChange(
-                          'quantity',
-                          Math.max(1, formData.quantity - 1)
-                        )
-                      }
-                      className="w-9 h-9 rounded-full border border-[#DDD8CE] flex items-center justify-center text-[#111111] hover:bg-[#EFECE6] cursor-pointer"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="w-6 text-center text-sm font-semibold">
-                      {formData.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t.order.fields.increaseQty}
-                      onClick={() =>
-                        handleFieldChange(
-                          'quantity',
-                          Math.min(10, formData.quantity + 1)
-                        )
-                      }
-                      className="w-9 h-9 rounded-full border border-[#DDD8CE] flex items-center justify-center text-[#111111] hover:bg-[#EFECE6] cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA] p-5 space-y-3 text-sm">
-                  <div className="flex justify-between text-[#5A5854]">
-                    <span>
-                      {t.meta.productName} × {formData.quantity}
-                    </span>
-                    <span className="text-[#111111] font-medium">
-                      {formatDZD(subtotal, lang)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[#5A5854]">
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#8C6D46]" />
-                      {t.order.summary.deliveryPrefix} (
-                      {lang === 'ar'
-                        ? selectedWilaya.nameAr
-                        : selectedWilaya.nameFr}
-                      )
-                    </span>
-                    <span className="text-[#111111] font-medium">
-                      {formatDZD(deliveryFee, lang)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#7A7770]">
-                    {t.order.summary.estimatedNote}
-                  </p>
-                  <div className="pt-3 border-t border-[#E6E2DA] flex justify-between items-baseline">
-                    <span className="font-semibold text-[#111111]">
-                      {t.order.summary.totalLabel}
-                    </span>
-                    <span className="text-xl font-semibold text-[#111111]">
-                      {formatDZD(totalAmount, lang)}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-4 px-6 rounded-full bg-[#111111] text-[#F7F6F2] text-sm sm:text-base font-medium hover:bg-[#2A2927] disabled:opacity-60 transition-colors cursor-pointer"
-                >
-                  {isSubmitting
-                    ? t.order.summary.submitLoading
-                    : t.order.summary.submitIdle}
-                </button>
-              </form>
-            )}
           </div>
         </section>
 
