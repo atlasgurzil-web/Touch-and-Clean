@@ -395,29 +395,87 @@ const VIDEO_SCROLL_STEPS = [
   },
 ];
 
+const TOTAL_SCROLL_FRAMES = 60;
+
+function getFrameUrl(index: number) {
+  const num = String(Math.max(1, Math.min(TOTAL_SCROLL_FRAMES, index + 1))).padStart(3, '0');
+  return `/frames/frame_${num}.webp`;
+}
+
 /**
- * Section Vidéo pilotée au scroll (Scroll-Scrubbing fluide via requestAnimationFrame + lerp).
+ * Section Vidéo pilotée au scroll via séquence WebP + Canvas (100% fluide sur iOS, Android et PC).
  */
 function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
   const containerRef = useRef<HTMLElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const framesRef = useRef<(HTMLImageElement | null)[]>(
+    Array.from({ length: TOTAL_SCROLL_FRAMES }, () => null)
+  );
+  const lastDrawnFrameRef = useRef<number>(-1);
   const targetProgressRef = useRef(0);
   const currentProgressRef = useRef(0);
   const [uiProgress, setUiProgress] = useState(0);
   const [isPlayingFallback, setIsPlayingFallback] = useState(false);
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
+  const drawFrameIndex = (targetIdx: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    const handleLoaded = () => {
-      if (!reducedMotion) {
-        video.pause();
+    const frames = framesRef.current;
+    let img = frames[targetIdx];
+
+    // Si la frame exacte n'est pas encore chargée, on cherche la plus proche déjà prête
+    if (!img || !img.complete || img.naturalWidth === 0) {
+      for (let offset = 1; offset < TOTAL_SCROLL_FRAMES; offset++) {
+        const prev = targetIdx - offset >= 0 ? frames[targetIdx - offset] : null;
+        if (prev && prev.complete && prev.naturalWidth > 0) {
+          img = prev;
+          break;
+        }
+        const next = targetIdx + offset < TOTAL_SCROLL_FRAMES ? frames[targetIdx + offset] : null;
+        if (next && next.complete && next.naturalWidth > 0) {
+          img = next;
+          break;
+        }
       }
+    }
+
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      lastDrawnFrameRef.current = targetIdx;
+    }
+  };
+
+  // Préchargement progressif des 60 frames WebP (frame 1 en priorité pour affichage immédiat)
+  useEffect(() => {
+    if (reducedMotion) return;
+    let cancelled = false;
+
+    const loadFrame = (idx: number) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = getFrameUrl(idx);
+      img.onload = () => {
+        if (cancelled) return;
+        framesRef.current[idx] = img;
+        if (idx === 0 && lastDrawnFrameRef.current === -1) {
+          drawFrameIndex(0);
+        }
+      };
+      framesRef.current[idx] = img;
     };
 
-    video.addEventListener('loadeddata', handleLoaded);
-    return () => video.removeEventListener('loadeddata', handleLoaded);
+    loadFrame(0);
+    for (let i = 1; i < TOTAL_SCROLL_FRAMES; i++) {
+      loadFrame(i);
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [reducedMotion]);
 
   useEffect(() => {
@@ -439,18 +497,19 @@ function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
     const tick = (now: number) => {
       const target = targetProgressRef.current;
       const current = currentProgressRef.current;
-      const next = current + (target - current) * 0.16;
+      const next = current + (target - current) * 0.22;
       currentProgressRef.current = next;
 
-      const video = videoRef.current;
-      if (video && Number.isFinite(video.duration) && video.duration > 0 && !video.seeking) {
-        const targetTime = next * video.duration;
-        if (Math.abs(targetTime - video.currentTime) > 0.015) {
-          video.currentTime = targetTime;
-        }
+      const frameIdx = Math.min(
+        TOTAL_SCROLL_FRAMES - 1,
+        Math.max(0, Math.round(next * (TOTAL_SCROLL_FRAMES - 1)))
+      );
+
+      if (frameIdx !== lastDrawnFrameRef.current) {
+        drawFrameIndex(frameIdx);
       }
 
-      if (now - lastUiUpdate > 60) {
+      if (now - lastUiUpdate > 50) {
         lastUiUpdate = now;
         setUiProgress(Math.round(next * 100));
       }
@@ -503,29 +562,39 @@ function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
       ref={containerRef}
       aria-label="Présentation vidéo interactive au scroll"
       className={`border-t border-[#E6E2DA] bg-[#111111] text-[#F7F6F2] ${
-        reducedMotion ? 'py-20 px-4 sm:px-6 lg:px-8' : 'relative h-[230vh]'
+        reducedMotion ? 'py-20 px-4 sm:px-6 lg:px-8' : 'relative h-[220vh]'
       }`}
     >
       <div
         className={
           reducedMotion
             ? 'max-w-6xl mx-auto'
-            : 'sticky top-16 h-[calc(100vh-4rem)] flex items-center px-4 sm:px-6 lg:px-8 py-8'
+            : 'sticky top-16 min-h-[calc(100svh-4rem)] flex items-center px-4 sm:px-6 lg:px-8 py-6 sm:py-8'
         }
       >
-        <div className="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Colonne Vidéo */}
+        <div className="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
+          {/* Colonne Vidéo / Canvas */}
           <div className="lg:col-span-7">
-            <div className="relative rounded-[28px] overflow-hidden border border-[#2A2927] bg-[#1B1C1E] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] aspect-video">
-              <video
-                ref={videoRef}
-                src={scrollVideo}
-                muted
-                playsInline
-                preload="auto"
-                loop={reducedMotion}
-                className="w-full h-full object-cover"
-              />
+            <div className="relative rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#2A2927] bg-[#1B1C1E] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] aspect-video">
+              {reducedMotion ? (
+                <video
+                  ref={videoRef}
+                  src={scrollVideo}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  loop
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <canvas
+                  ref={canvasRef}
+                  width={800}
+                  height={450}
+                  aria-label="Animation produit du Pack Touch & Clean pilotée au défilement"
+                  className="w-full h-full object-cover block"
+                />
+              )}
 
               {/* Indicateur discret en surimpression */}
               <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-3">
