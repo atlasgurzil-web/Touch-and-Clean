@@ -17,7 +17,11 @@ import {
   Eye,
   Play,
   Pause,
+  Globe,
 } from 'lucide-react';
+
+import { WILAYAS_ALGERIE } from './data/wilayas';
+import { TRANSLATIONS, type Lang, type TranslationSchema } from './i18n/translations';
 
 import heroTravertinImg from './assets/stylus-hero-travertin.jpg';
 import storyDuoDeskImg from './assets/story-duo-desk.jpg';
@@ -32,7 +36,6 @@ import scrollVideo from './assets/stylus-scroll.mp4';
 const PRODUCT_CONFIG = {
   name: 'PACK TOUCH & CLEAN',
   unitPrice: 1990,
-  currency: 'DA',
   contact: {
     phoneDisplay: '0550 00 00 00',
     phoneHref: 'tel:+213550000000',
@@ -42,87 +45,6 @@ const PRODUCT_CONFIG = {
   },
   storageKey: 'touch_and_clean_orders_v1',
 };
-
-// Liste officielle des 58 wilayas d'Algérie avec tarifs de livraison estimatifs (DA)
-const WILAYAS_ALGERIE = [
-  { code: '01', name: 'Adrar', fee: 1100 },
-  { code: '02', name: 'Chlef', fee: 600 },
-  { code: '03', name: 'Laghouat', fee: 850 },
-  { code: '04', name: 'Oum El Bouaghi', fee: 650 },
-  { code: '05', name: 'Batna', fee: 650 },
-  { code: '06', name: 'Béjaïa', fee: 600 },
-  { code: '07', name: 'Biskra', fee: 800 },
-  { code: '08', name: 'Béchar', fee: 1000 },
-  { code: '09', name: 'Blida', fee: 500 },
-  { code: '10', name: 'Bouira', fee: 600 },
-  { code: '11', name: 'Tamanrasset', fee: 1200 },
-  { code: '12', name: 'Tébessa', fee: 700 },
-  { code: '13', name: 'Tlemcen', fee: 650 },
-  { code: '14', name: 'Tiaret', fee: 700 },
-  { code: '15', name: 'Tizi Ouzou', fee: 600 },
-  { code: '16', name: 'Alger', fee: 500 },
-  { code: '17', name: 'Djelfa', fee: 800 },
-  { code: '18', name: 'Jijel', fee: 650 },
-  { code: '19', name: 'Sétif', fee: 600 },
-  { code: '20', name: 'Saïda', fee: 700 },
-  { code: '21', name: 'Skikda', fee: 650 },
-  { code: '22', name: 'Sidi Bel Abbès', fee: 650 },
-  { code: '23', name: 'Annaba', fee: 600 },
-  { code: '24', name: 'Guelma', fee: 650 },
-  { code: '25', name: 'Constantine', fee: 600 },
-  { code: '26', name: 'Médéa', fee: 600 },
-  { code: '27', name: 'Mostaganem', fee: 650 },
-  { code: '28', name: "M'Sila", fee: 700 },
-  { code: '29', name: 'Mascara', fee: 650 },
-  { code: '30', name: 'Ouargla', fee: 950 },
-  { code: '31', name: 'Oran', fee: 600 },
-  { code: '32', name: 'El Bayadh', fee: 900 },
-  { code: '33', name: 'Illizi', fee: 1200 },
-  { code: '34', name: 'Bordj Bou Arréridj', fee: 650 },
-  { code: '35', name: 'Boumerdès', fee: 500 },
-  { code: '36', name: 'El Tarf', fee: 650 },
-  { code: '37', name: 'Tindouf', fee: 1200 },
-  { code: '38', name: 'Tissemsilt', fee: 700 },
-  { code: '39', name: 'El Oued', fee: 900 },
-  { code: '40', name: 'Khenchela', fee: 700 },
-  { code: '41', name: 'Souk Ahras', fee: 700 },
-  { code: '42', name: 'Tipaza', fee: 500 },
-  { code: '43', name: 'Mila', fee: 650 },
-  { code: '44', name: 'Aïn Defla', fee: 600 },
-  { code: '45', name: 'Naâma', fee: 900 },
-  { code: '46', name: 'Aïn Témouchent', fee: 650 },
-  { code: '47', name: 'Ghardaïa', fee: 900 },
-  { code: '48', name: 'Relizane', fee: 650 },
-  { code: '49', name: 'Timimoun', fee: 1100 },
-  { code: '50', name: 'Bordj Badji Mokhtar', fee: 1200 },
-  { code: '51', name: 'Ouled Djellal', fee: 850 },
-  { code: '52', name: 'Béni Abbès', fee: 1050 },
-  { code: '53', name: 'In Salah', fee: 1150 },
-  { code: '54', name: 'In Guezzam', fee: 1200 },
-  { code: '55', name: 'Touggourt', fee: 900 },
-  { code: '56', name: 'Djanet', fee: 1200 },
-  { code: '57', name: "El M'Ghair", fee: 900 },
-  { code: '58', name: 'El Meniaa', fee: 950 },
-];
-
-const FAQ_ITEMS = [
-  {
-    q: 'Comment fonctionne le paiement à la livraison ?',
-    a: 'Vous ne payez rien en ligne. Une fois votre commande enregistrée, notre équipe vous contacte par téléphone pour confirmer votre adresse et les frais de livraison exacts. Vous réglez le montant total en espèces directement au livreur lors de la réception du pack.',
-  },
-  {
-    q: 'Quels sont les délais et frais de livraison vers les 58 wilayas ?',
-    a: 'La livraison est assurée vers les 58 wilayas d’Algérie. Les frais de livraison sont à la charge du client et varient selon la destination (estimés entre 500 DA et 1 200 DA). Les délais habituels sont de 24 à 72 heures selon la wilaya.',
-  },
-  {
-    q: 'Quel est le contenu exact du PACK TOUCH & CLEAN ?',
-    a: 'Chaque pack au prix de 1 990 DA comprend : 2 stylets capacitifs universels (un modèle Aluminium Argent brossé et un modèle Noir Mat), 1 flacon de liquide nettoyant pour écrans, 1 chamoisine de nettoyage et le packaging regroupant l’ensemble.',
-  },
-  {
-    q: 'Les stylets sont-ils compatibles avec mon smartphone ou ma tablette ?',
-    a: 'Oui. Il s’agit de stylets capacitifs universels dotés d’un embout souple conducteur. Ils fonctionnent immédiatement par simple contact sur les écrans tactiles capacitifs (smartphones et tablettes), sans Bluetooth, sans application et sans batterie à recharger.',
-  },
-];
 
 // ============================================================================
 // COUCHE ANALYTICS (META PIXEL) & PERSISTANCE COMMANDES (PRÊT POUR BACKEND)
@@ -185,7 +107,11 @@ const OrderService = {
   },
 
   async createOrder(
-    orderInput: OrderInput
+    orderInput: OrderInput,
+    storageErrors: Pick<
+      TranslationSchema['order']['errors'],
+      'storageInvalid' | 'storageVerify' | 'genericSubmit'
+    >
   ): Promise<{ ok: true; order: OrderRecord } | { ok: false; error: string }> {
     const orderRecord: OrderRecord = {
       id: this.generateOrderId(),
@@ -199,7 +125,7 @@ const OrderService = {
       const existingRaw = window.localStorage.getItem(PRODUCT_CONFIG.storageKey);
       const existingOrders = existingRaw ? JSON.parse(existingRaw) : [];
       if (!Array.isArray(existingOrders)) {
-        throw new Error('Format de stockage invalide.');
+        throw new Error(storageErrors.storageInvalid);
       }
       const updatedOrders = [orderRecord, ...existingOrders];
       window.localStorage.setItem(
@@ -209,7 +135,7 @@ const OrderService = {
 
       const verifyRaw = window.localStorage.getItem(PRODUCT_CONFIG.storageKey);
       if (!verifyRaw || !verifyRaw.includes(orderRecord.id)) {
-        throw new Error('La sauvegarde locale n’a pas pu être vérifiée.');
+        throw new Error(storageErrors.storageVerify);
       }
 
       return { ok: true, order: orderRecord };
@@ -217,16 +143,14 @@ const OrderService = {
       return {
         ok: false,
         error:
-          error instanceof Error
-            ? error.message
-            : 'Impossible d’enregistrer la commande pour le moment.',
+          error instanceof Error ? error.message : storageErrors.genericSubmit,
       };
     }
   },
 };
 
-function formatDZD(amount: number) {
-  return `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${PRODUCT_CONFIG.currency}`;
+function formatDZD(amount: number, lang: Lang) {
+  return `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${TRANSLATIONS[lang].meta.currency}`;
 }
 
 // ============================================================================
@@ -348,7 +272,13 @@ function usePageScrollProgress(reducedMotion: boolean) {
 // COMPOSANTS VISUELS PRODUIT (AVEC PHOTOS RÉELLES & EFFETS AU SCROLL)
 // ============================================================================
 
-function HeroStylusStage({ reducedMotion }: { reducedMotion: boolean }) {
+function HeroStylusStage({
+  reducedMotion,
+  t,
+}: {
+  reducedMotion: boolean;
+  t: TranslationSchema['hero'];
+}) {
   const [stageRef, offset] = useScrollParallax(reducedMotion);
   const translateY = reducedMotion ? 0 : offset * 18;
   const scale = reducedMotion ? 1 : 1.05 - Math.abs(offset) * 0.03;
@@ -358,7 +288,7 @@ function HeroStylusStage({ reducedMotion }: { reducedMotion: boolean }) {
       <div className="relative aspect-[4/3] w-full rounded-[28px] bg-[#EFECE6] border border-[#E2DDD4] overflow-hidden shadow-[0_24px_60px_-30px_rgba(17,17,17,0.18)]">
         <img
           src={heroTravertinImg}
-          alt="Duo de stylets capacitifs Aluminium Argent brossé et Noir Mat posés sur pierre travertin"
+          alt={t.imageAlt}
           className="w-full h-full object-cover will-change-transform"
           style={{
             transform: `translate3d(0, ${translateY}px, 0) scale(${scale})`,
@@ -368,32 +298,14 @@ function HeroStylusStage({ reducedMotion }: { reducedMotion: boolean }) {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111]/15 via-transparent to-transparent" />
 
         {/* Badges discrets en bas du cadre */}
-        <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[11px] tracking-wide uppercase text-[#111111] bg-[#F7F6F2]/90 backdrop-blur-sm px-3.5 py-2 rounded-full border border-[#E2DDD4]">
-          <span>Duo Argent &amp; Noir Mat</span>
-          <span className="text-[#8C6D46] font-semibold">+ Kit Nettoyage Inclus</span>
+        <div className="absolute bottom-4 start-4 end-4 flex items-center justify-between text-[11px] tracking-wide uppercase text-[#111111] bg-[#F7F6F2]/90 backdrop-blur-sm px-3.5 py-2 rounded-full border border-[#E2DDD4]">
+          <span>{t.stageLeftBadge}</span>
+          <span className="text-[#8C6D46] font-semibold">{t.stageRightBadge}</span>
         </div>
       </div>
     </div>
   );
 }
-
-const VIDEO_SCROLL_STEPS = [
-  {
-    label: '01 — Découverte',
-    title: 'Design aluminium équilibré',
-    text: 'Prise en main immédiate et corps anodisé léger de 105 mm.',
-  },
-  {
-    label: '02 — Précision',
-    title: 'Glisse fluide sur tout écran',
-    text: 'Embout conducteur souple, sans batterie ni Bluetooth.',
-  },
-  {
-    label: '03 — Duo complet',
-    title: 'Argent brossé & Noir Mat',
-    text: 'Deux finitions complémentaires livrées avec le kit de nettoyage.',
-  },
-];
 
 const TOTAL_SCROLL_FRAMES = 60;
 
@@ -405,7 +317,13 @@ function getFrameUrl(index: number) {
 /**
  * Section Vidéo pilotée au scroll via séquence WebP + Canvas (100% fluide sur iOS, Android et PC).
  */
-function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
+function ScrollVideoShowcase({
+  reducedMotion,
+  t,
+}: {
+  reducedMotion: boolean;
+  t: TranslationSchema['video'];
+}) {
   const containerRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -552,15 +470,15 @@ function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
   };
 
   const activeStepIndex = Math.min(
-    VIDEO_SCROLL_STEPS.length - 1,
-    Math.floor((uiProgress / 100) * VIDEO_SCROLL_STEPS.length)
+    t.steps.length - 1,
+    Math.floor((uiProgress / 100) * t.steps.length)
   );
 
   return (
     <section
       id="details"
       ref={containerRef}
-      aria-label="Présentation vidéo interactive au scroll"
+      aria-label={t.ariaSection}
       className={`border-t border-[#E6E2DA] bg-[#111111] text-[#F7F6F2] ${
         reducedMotion ? 'py-20 px-4 sm:px-6 lg:px-8' : 'relative h-[220vh]'
       }`}
@@ -591,15 +509,15 @@ function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
                   ref={canvasRef}
                   width={800}
                   height={450}
-                  aria-label="Animation produit du Pack Touch & Clean pilotée au défilement"
+                  aria-label={t.ariaCanvas}
                   className="w-full h-full object-cover block"
                 />
               )}
 
               {/* Indicateur discret en surimpression */}
-              <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-3">
+              <div className="absolute top-4 start-4 end-4 flex items-center justify-between gap-3">
                 <span className="px-3 py-1 rounded-full bg-[#111111]/75 backdrop-blur-sm border border-white/10 text-[11px] uppercase tracking-[0.16em] text-[#E8E5DE]">
-                  {reducedMotion ? 'Aperçu vidéo' : 'Scrollez pour animer'}
+                  {reducedMotion ? t.badgePreview : t.badgeScroll}
                 </span>
                 {reducedMotion ? (
                   <button
@@ -609,16 +527,19 @@ function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
                   >
                     {isPlayingFallback ? (
                       <>
-                        <Pause className="w-3.5 h-3.5" /> Pause
+                        <Pause className="w-3.5 h-3.5" /> {t.pause}
                       </>
                     ) : (
                       <>
-                        <Play className="w-3.5 h-3.5" /> Lire
+                        <Play className="w-3.5 h-3.5" /> {t.play}
                       </>
                     )}
                   </button>
                 ) : (
-                  <span className="px-2.5 py-1 rounded-full bg-[#111111]/75 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-[#C5A476] tabular-nums">
+                  <span
+                    dir="ltr"
+                    className="px-2.5 py-1 rounded-full bg-[#111111]/75 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-[#C5A476] tabular-nums"
+                  >
                     {uiProgress}%
                   </span>
                 )}
@@ -639,15 +560,15 @@ function ScrollVideoShowcase({ reducedMotion }: { reducedMotion: boolean }) {
           <div className="lg:col-span-5 space-y-6">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-[#C5A476] font-medium">
-                Expérience interactive
+                {t.eyebrow}
               </p>
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-2 leading-tight">
-                Le PACK TOUCH &amp; CLEAN en mouvement.
+                {t.title}
               </h2>
             </div>
 
             <div className="space-y-3">
-              {VIDEO_SCROLL_STEPS.map((step, idx) => {
+              {t.steps.map((step, idx) => {
                 const isActive = reducedMotion || idx === activeStepIndex;
                 return (
                   <div
@@ -768,6 +689,38 @@ function StoryBlock({
 // ============================================================================
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = params.get('lang');
+      if (urlLang === 'ar' || urlLang === 'fr') return urlLang;
+      try {
+        const saved = window.localStorage.getItem('touch_and_clean_lang');
+        if (saved === 'ar' || saved === 'fr') return saved;
+      } catch {
+        // Ignorer si localStorage indisponible
+      }
+    }
+    return 'fr';
+  });
+
+  const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.meta.title;
+    try {
+      window.localStorage.setItem('touch_and_clean_lang', lang);
+    } catch {
+      // Ignorer si localStorage indisponible
+    }
+  }, [lang, t.meta.title]);
+
+  const toggleLang = () => {
+    setLang((prev) => (prev === 'fr' ? 'ar' : 'fr'));
+  };
+
   const [reducedMotion, setReducedMotion] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
       return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -839,21 +792,20 @@ export default function App() {
   const validateForm = () => {
     const errors: Record<string, string> = {};
     if (!formData.fullName.trim() || formData.fullName.trim().length < 3) {
-      errors.fullName = 'Veuillez indiquer votre nom et prénom.';
+      errors.fullName = t.order.errors.fullName;
     }
     const cleanPhone = formData.phone.replace(/[\s.-]/g, '');
     if (!/^0[567]\d{8}$/.test(cleanPhone)) {
-      errors.phone =
-        'Numéro algérien invalide (ex : 0550 12 34 56, commençant par 05, 06 ou 07).';
+      errors.phone = t.order.errors.phone;
     }
     if (!formData.wilayaCode) {
-      errors.wilayaCode = 'Veuillez sélectionner votre wilaya.';
+      errors.wilayaCode = t.order.errors.wilayaCode;
     }
     if (!formData.commune.trim() || formData.commune.trim().length < 2) {
-      errors.commune = 'Veuillez indiquer votre commune.';
+      errors.commune = t.order.errors.commune;
     }
     if (!formData.address.trim() || formData.address.trim().length < 5) {
-      errors.address = 'Veuillez préciser votre adresse de livraison.';
+      errors.address = t.order.errors.address;
     }
     return errors;
   };
@@ -892,13 +844,13 @@ export default function App() {
         fullName: formData.fullName.trim(),
         phone: formData.phone.replace(/[\s.-]/g, ''),
         wilayaCode: selectedWilaya.code,
-        wilayaName: selectedWilaya.name,
+        wilayaName: selectedWilaya.nameFr,
         commune: formData.commune.trim(),
         address: formData.address.trim(),
       },
     };
 
-    const result = await OrderService.createOrder(payload);
+    const result = await OrderService.createOrder(payload, t.order.errors);
     setIsSubmitting(false);
 
     if (!result.ok) {
@@ -942,9 +894,10 @@ export default function App() {
             style={{ width: `${pageScrollProgress}%` }}
           />
         )}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <a
             href="#top"
+            dir="ltr"
             className="text-sm sm:text-base font-semibold tracking-[0.14em] uppercase text-[#111111]"
           >
             TOUCH &amp; CLEAN
@@ -952,23 +905,35 @@ export default function App() {
 
           <nav className="hidden md:flex items-center gap-8 text-sm text-[#5A5854]">
             <a href="#details" className="hover:text-[#111111] transition-colors">
-              Détails
+              {t.nav.details}
             </a>
             <a href="#offre" className="hover:text-[#111111] transition-colors">
-              Le Pack
+              {t.nav.pack}
             </a>
             <a href="#faq" className="hover:text-[#111111] transition-colors">
-              FAQ
+              {t.nav.faq}
             </a>
           </nav>
 
-          <button
-            type="button"
-            onClick={scrollToOrder}
-            className="px-4 py-2 rounded-full bg-[#111111] text-[#F7F6F2] text-xs sm:text-sm font-medium hover:bg-[#2A2927] transition-colors cursor-pointer"
-          >
-            Commander
-          </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label={t.nav.switchLangLabel}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#D8D3C9] bg-[#F7F6F2] text-xs font-medium text-[#111111] hover:bg-[#EFECE6] transition-colors cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#8C6D46]" />
+              <span>{t.nav.switchLangText}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={scrollToOrder}
+              className="px-4 py-2 rounded-full bg-[#111111] text-[#F7F6F2] text-xs sm:text-sm font-medium hover:bg-[#2A2927] transition-colors cursor-pointer"
+            >
+              {t.nav.orderCta}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -981,28 +946,24 @@ export default function App() {
             <div className="lg:col-span-6 order-2 lg:order-1">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EFECE6] border border-[#E2DDD4] text-[11px] uppercase tracking-[0.16em] text-[#5A5854] mb-5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D46]" />
-                Pack Touch &amp; Clean
+                {t.hero.badge}
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-semibold tracking-tight text-[#111111] leading-[1.08]">
-                Précision au doigt.
+                {t.hero.titleLine1}
                 <br />
-                Écran impeccable.
+                {t.hero.titleLine2}
               </h1>
 
               <p className="mt-5 text-base sm:text-lg text-[#5A5854] leading-relaxed max-w-lg">
-                Deux stylets capacitifs universels (Argent brossé et Noir Mat)
-                accompagnés d’un kit de nettoyage complet pour garder vos écrans
-                nets au quotidien.
+                {t.hero.description}
               </p>
 
               <div className="mt-7 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <span className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#111111]">
-                  {formatDZD(PRODUCT_CONFIG.unitPrice)}
+                  {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
                 </span>
-                <span className="text-sm text-[#5A5854]">
-                  Paiement à la livraison • 58 wilayas
-                </span>
+                <span className="text-sm text-[#5A5854]">{t.hero.codNote}</span>
               </div>
 
               <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:items-center">
@@ -1011,31 +972,31 @@ export default function App() {
                   onClick={scrollToOrder}
                   className="w-full sm:w-auto px-7 py-4 rounded-full bg-[#111111] text-[#F7F6F2] text-sm sm:text-base font-medium hover:bg-[#2A2927] transition-colors inline-flex items-center justify-center gap-2.5 cursor-pointer"
                 >
-                  Commander maintenant
-                  <ArrowRight className="w-4 h-4" />
+                  {t.hero.ctaPrimary}
+                  <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                 </button>
                 <a
                   href="#details"
                   className="w-full sm:w-auto px-6 py-4 rounded-full border border-[#D8D3C9] text-[#111111] text-sm font-medium hover:bg-[#EFECE6] transition-colors text-center"
                 >
-                  Explorer le pack
+                  {t.hero.ctaSecondary}
                 </a>
               </div>
 
               <div className="mt-8 pt-6 border-t border-[#E6E2DA] grid grid-cols-2 gap-4 text-xs sm:text-sm text-[#5A5854]">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#8C6D46] shrink-0" />
-                  <span>Sans paiement en ligne</span>
+                  <span>{t.hero.trustNoOnlinePay}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-[#8C6D46] shrink-0" />
-                  <span>Livraison 58 wilayas</span>
+                  <span>{t.hero.trustDelivery}</span>
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-6 order-1 lg:order-2">
-              <HeroStylusStage reducedMotion={reducedMotion} />
+              <HeroStylusStage reducedMotion={reducedMotion} t={t.hero} />
             </div>
           </div>
         </section>
@@ -1043,7 +1004,7 @@ export default function App() {
         {/* ====================================================================
             3. VIDÉO PILOTÉE AU SCROLL (SCROLL-SCRUBBING)
         ==================================================================== */}
-        <ScrollVideoShowcase reducedMotion={reducedMotion} />
+        <ScrollVideoShowcase reducedMotion={reducedMotion} t={t.video} />
 
         {/* ====================================================================
             4. SCROLL STORYTELLING (NARRATION VISUELLE AVEC PARALLAXE)
@@ -1052,30 +1013,30 @@ export default function App() {
           <div className="max-w-6xl mx-auto space-y-20 md:space-y-28">
             <StoryBlock
               reducedMotion={reducedMotion}
-              step="01 — Le Duo de Stylets"
-              title="Un sur votre bureau. Un toujours avec vous."
-              description="Le pack réunit deux stylets capacitifs aux finitions distinctes — Aluminium Argent brossé et Noir Mat. Dotés d’un clip de poche intégré et d’un embout conducteur anti-rayures, ils fonctionnent instantanément sur iPad, iPhone, Android et tout écran tactile sans recharge."
+              step={t.stories[0].step}
+              title={t.stories[0].title}
+              description={t.stories[0].description}
               imageSrc={storyDuoDeskImg}
-              imageAlt="Duo de stylets capacitifs Aluminium Argent et Noir Mat posés côte à côte sur pierre travertin"
+              imageAlt={t.stories[0].imageAlt}
             />
 
             <StoryBlock
               reducedMotion={reducedMotion}
               reverse
-              step="02 — Routine d’Entretien"
-              title="Un écran propre change tout au toucher."
-              description="Avant d’écrire ou de naviguer, un geste simple suffit : une pulvérisation du liquide nettoyant suivie d’un passage de la chamoisine retire les traces de doigts et la poussière pour préserver la clarté de votre écran."
+              step={t.stories[1].step}
+              title={t.stories[1].title}
+              description={t.stories[1].description}
               imageSrc={storyCleaningKitImg}
-              imageAlt="Flacon de liquide nettoyant et chamoisine douce posés près d'un smartphone sur pierre claire"
+              imageAlt={t.stories[1].imageAlt}
             />
 
             <StoryBlock
               reducedMotion={reducedMotion}
-              step="03 — Usage Quotidien"
-              title="Navigation fluide, prise de notes et confort."
-              description="Que ce soit pour parcourir vos documents, annoter sur tablette ou naviguer avec plus de confort sur smartphone, l’embout souple glisse naturellement tout en limitant les traces sur l’écran."
+              step={t.stories[2].step}
+              title={t.stories[2].title}
+              description={t.stories[2].description}
               imageSrc={storyUsageHandImg}
-              imageAlt="Main utilisant le stylet aluminium argent sur tablette avec le stylet noir mat posé à côté"
+              imageAlt={t.stories[2].imageAlt}
             />
           </div>
         </section>
@@ -1092,23 +1053,17 @@ export default function App() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div className="lg:col-span-7">
                   <p className="text-xs uppercase tracking-[0.2em] text-[#C5A476] font-medium">
-                    L’ensemble complet
+                    {t.offer.eyebrow}
                   </p>
                   <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight mt-3">
-                    {PRODUCT_CONFIG.name}
+                    {t.offer.title}
                   </h2>
                   <p className="text-sm sm:text-base text-[#B8B4AC] mt-4 leading-relaxed">
-                    Tout ce qu’il faut pour utiliser et entretenir vos écrans au
-                    quotidien, réuni dans un pack cohérent à prix unique.
+                    {t.offer.description}
                   </p>
 
                   <ul className="mt-7 space-y-3 text-sm text-[#E8E5DE]">
-                    {[
-                      '2 stylets capacitifs universels (1 Argent brossé + 1 Noir Mat)',
-                      '1 flacon de liquide nettoyant pour écrans',
-                      '1 chamoisine douce de nettoyage',
-                      '1 packaging regroupant l’ensemble des accessoires',
-                    ].map((item) => (
+                    {t.offer.items.map((item) => (
                       <li key={item} className="flex items-start gap-3">
                         <Check className="w-4 h-4 text-[#C5A476] shrink-0 mt-0.5" />
                         <span>{item}</span>
@@ -1117,16 +1072,15 @@ export default function App() {
                   </ul>
                 </div>
 
-                <div className="lg:col-span-5 lg:border-l lg:border-[#2A2927] lg:pl-10">
+                <div className="lg:col-span-5 lg:border-s lg:border-[#2A2927] lg:ps-10">
                   <div className="text-xs uppercase tracking-[0.16em] text-[#A39F97]">
-                    Prix du pack
+                    {t.offer.priceLabel}
                   </div>
                   <div className="text-4xl sm:text-5xl font-semibold tracking-tight mt-2">
-                    {formatDZD(PRODUCT_CONFIG.unitPrice)}
+                    {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
                   </div>
                   <p className="text-xs text-[#A39F97] mt-2 leading-relaxed">
-                    Frais de livraison payés par le client selon la wilaya.
-                    Paiement en espèces à la réception.
+                    {t.offer.deliveryNote}
                   </p>
 
                   <button
@@ -1134,7 +1088,7 @@ export default function App() {
                     onClick={scrollToOrder}
                     className="mt-7 w-full py-4 px-6 rounded-full bg-[#F7F6F2] text-[#111111] text-sm font-semibold hover:bg-[#EFECE6] transition-colors cursor-pointer"
                   >
-                    Commander maintenant
+                    {t.offer.cta}
                   </button>
                 </div>
               </div>
@@ -1153,14 +1107,13 @@ export default function App() {
           <div className="max-w-3xl mx-auto">
             <div className="text-center mb-10">
               <p className="text-xs uppercase tracking-[0.2em] text-[#8C6D46] font-medium">
-                Commande directe • Sans compte
+                {t.order.eyebrow}
               </p>
               <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#111111] mt-2">
-                Finaliser votre commande
+                {t.order.title}
               </h2>
               <p className="text-sm sm:text-base text-[#5A5854] mt-3">
-                Remplissez vos coordonnées ci-dessous. Vous payez uniquement à la
-                livraison.
+                {t.order.subtitle}
               </p>
             </div>
 
@@ -1170,44 +1123,63 @@ export default function App() {
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <p className="text-xs uppercase tracking-[0.18em] text-[#8C6D46] font-medium">
-                  Commande enregistrée
+                  {t.order.confirmed.eyebrow}
                 </p>
                 <h3 className="text-2xl sm:text-3xl font-semibold text-[#111111] mt-2">
-                  Merci, {confirmedOrder.customer.fullName}
+                  {t.order.confirmed.greetingPrefix}{' '}
+                  {confirmedOrder.customer.fullName}
                 </h3>
                 <p className="text-sm text-[#5A5854] mt-3 max-w-md mx-auto leading-relaxed">
-                  Votre commande{' '}
-                  <strong className="text-[#111111]">{confirmedOrder.id}</strong> a
-                  bien été enregistrée. Nous vous contacterons par téléphone au{' '}
-                  <strong className="text-[#111111]">
+                  {t.order.confirmed.messagePart1}{' '}
+                  <strong dir="ltr" className="text-[#111111] inline-block">
+                    {confirmedOrder.id}
+                  </strong>{' '}
+                  {t.order.confirmed.messagePart2}{' '}
+                  <strong dir="ltr" className="text-[#111111] inline-block">
                     {confirmedOrder.customer.phone}
                   </strong>{' '}
-                  pour confirmer l’expédition.
+                  {t.order.confirmed.messagePart3}
                 </p>
 
-                <div className="mt-7 rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA] p-5 text-left text-sm space-y-2.5 max-w-md mx-auto">
-                  <div className="flex justify-between">
-                    <span className="text-[#5A5854]">Produit</span>
+                <div className="mt-7 rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA] p-5 text-start text-sm space-y-2.5 max-w-md mx-auto">
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5A5854]">
+                      {t.order.confirmed.productLabel}
+                    </span>
                     <span className="font-medium text-[#111111]">
-                      {confirmedOrder.product} × {confirmedOrder.quantity}
+                      {t.meta.productName} × {confirmedOrder.quantity}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#5A5854]">Destination</span>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5A5854]">
+                      {t.order.confirmed.destinationLabel}
+                    </span>
                     <span className="font-medium text-[#111111]">
                       {confirmedOrder.customer.wilayaCode} —{' '}
-                      {confirmedOrder.customer.wilayaName}
+                      {(() => {
+                        const w = WILAYAS_ALGERIE.find(
+                          (item) =>
+                            item.code === confirmedOrder.customer.wilayaCode
+                        );
+                        return w
+                          ? lang === 'ar'
+                            ? w.nameAr
+                            : w.nameFr
+                          : confirmedOrder.customer.wilayaName;
+                      })()}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#5A5854]">Commune</span>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5A5854]">
+                      {t.order.confirmed.communeLabel}
+                    </span>
                     <span className="font-medium text-[#111111]">
                       {confirmedOrder.customer.commune}
                     </span>
                   </div>
-                  <div className="pt-2.5 border-t border-[#E6E2DA] flex justify-between text-base font-semibold">
-                    <span>Total estimé à la livraison</span>
-                    <span>{formatDZD(confirmedOrder.estimatedTotal)}</span>
+                  <div className="pt-2.5 border-t border-[#E6E2DA] flex justify-between gap-3 text-base font-semibold">
+                    <span>{t.order.confirmed.totalLabel}</span>
+                    <span>{formatDZD(confirmedOrder.estimatedTotal, lang)}</span>
                   </div>
                 </div>
 
@@ -1216,7 +1188,7 @@ export default function App() {
                   onClick={resetForNewOrder}
                   className="mt-7 px-6 py-3 rounded-full border border-[#D8D3C9] text-sm font-medium text-[#111111] hover:bg-[#EFECE6] transition-colors cursor-pointer"
                 >
-                  Passer une autre commande
+                  {t.order.confirmed.newOrderCta}
                 </button>
               </div>
             ) : (
@@ -1241,13 +1213,13 @@ export default function App() {
                       htmlFor="fullName"
                       className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
                     >
-                      Nom et prénom *
+                      {t.order.fields.fullNameLabel}
                     </label>
                     <input
                       id="fullName"
                       type="text"
                       autoComplete="name"
-                      placeholder="Ex : Amine Benali"
+                      placeholder={t.order.fields.fullNamePlaceholder}
                       value={formData.fullName}
                       onChange={(e) => handleFieldChange('fullName', e.target.value)}
                       className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
@@ -1266,17 +1238,18 @@ export default function App() {
                       htmlFor="phone"
                       className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
                     >
-                      Téléphone (Algérie) *
+                      {t.order.fields.phoneLabel}
                     </label>
                     <input
                       id="phone"
                       type="tel"
+                      dir="ltr"
                       inputMode="tel"
                       autoComplete="tel"
-                      placeholder="0550 00 00 00"
+                      placeholder={t.order.fields.phonePlaceholder}
                       value={formData.phone}
                       onChange={(e) => handleFieldChange('phone', e.target.value)}
-                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
+                      className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] rtl:text-right focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
                         formErrors.phone ? 'border-red-400' : 'border-[#DDD8CE]'
                       }`}
                     />
@@ -1294,7 +1267,7 @@ export default function App() {
                       htmlFor="wilaya"
                       className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
                     >
-                      Wilaya (58 wilayas) *
+                      {t.order.fields.wilayaLabel}
                     </label>
                     <div className="relative">
                       <select
@@ -1303,15 +1276,16 @@ export default function App() {
                         onChange={(e) =>
                           handleFieldChange('wilayaCode', e.target.value)
                         }
-                        className="w-full appearance-none px-4 py-3.5 pr-10 rounded-xl bg-[#FFFFFF] border border-[#DDD8CE] text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
+                        className="w-full appearance-none px-4 py-3.5 pe-10 rounded-xl bg-[#FFFFFF] border border-[#DDD8CE] text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
                       >
                         {WILAYAS_ALGERIE.map((w) => (
                           <option key={w.code} value={w.code}>
-                            {w.code} — {w.name} ({formatDZD(w.fee)})
+                            {w.code} — {lang === 'ar' ? w.nameAr : w.nameFr} (
+                            {formatDZD(w.fee, lang)})
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="w-4 h-4 text-[#5A5854] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <ChevronDown className="w-4 h-4 text-[#5A5854] absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
 
@@ -1320,12 +1294,12 @@ export default function App() {
                       htmlFor="commune"
                       className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
                     >
-                      Commune *
+                      {t.order.fields.communeLabel}
                     </label>
                     <input
                       id="commune"
                       type="text"
-                      placeholder="Ex : Hydra, El Mouradia..."
+                      placeholder={t.order.fields.communePlaceholder}
                       value={formData.commune}
                       onChange={(e) => handleFieldChange('commune', e.target.value)}
                       className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
@@ -1345,13 +1319,13 @@ export default function App() {
                     htmlFor="address"
                     className="block text-xs font-medium uppercase tracking-wider text-[#5A5854] mb-2"
                   >
-                    Adresse de livraison *
+                    {t.order.fields.addressLabel}
                   </label>
                   <input
                     id="address"
                     type="text"
                     autoComplete="street-address"
-                    placeholder="Rue, cité, bâtiment ou point de repère"
+                    placeholder={t.order.fields.addressPlaceholder}
                     value={formData.address}
                     onChange={(e) => handleFieldChange('address', e.target.value)}
                     className={`w-full px-4 py-3.5 rounded-xl bg-[#FFFFFF] border text-sm text-[#111111] placeholder:text-[#9A968E] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 ${
@@ -1368,16 +1342,17 @@ export default function App() {
                 <div className="flex items-center justify-between py-3 px-4 rounded-xl bg-[#FFFFFF] border border-[#DDD8CE]">
                   <div>
                     <span className="text-sm font-medium text-[#111111]">
-                      Quantité de packs
+                      {t.order.fields.quantityLabel}
                     </span>
                     <p className="text-xs text-[#5A5854]">
-                      {formatDZD(PRODUCT_CONFIG.unitPrice)} / pack
+                      {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}{' '}
+                      {t.order.fields.perPack}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      aria-label="Diminuer la quantité"
+                      aria-label={t.order.fields.decreaseQty}
                       onClick={() =>
                         handleFieldChange(
                           'quantity',
@@ -1393,7 +1368,7 @@ export default function App() {
                     </span>
                     <button
                       type="button"
-                      aria-label="Augmenter la quantité"
+                      aria-label={t.order.fields.increaseQty}
                       onClick={() =>
                         handleFieldChange(
                           'quantity',
@@ -1410,31 +1385,34 @@ export default function App() {
                 <div className="rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA] p-5 space-y-3 text-sm">
                   <div className="flex justify-between text-[#5A5854]">
                     <span>
-                      {PRODUCT_CONFIG.name} × {formData.quantity}
+                      {t.meta.productName} × {formData.quantity}
                     </span>
                     <span className="text-[#111111] font-medium">
-                      {formatDZD(subtotal)}
+                      {formatDZD(subtotal, lang)}
                     </span>
                   </div>
                   <div className="flex justify-between text-[#5A5854]">
                     <span className="flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-[#8C6D46]" />
-                      Livraison ({selectedWilaya.name})
+                      {t.order.summary.deliveryPrefix} (
+                      {lang === 'ar'
+                        ? selectedWilaya.nameAr
+                        : selectedWilaya.nameFr}
+                      )
                     </span>
                     <span className="text-[#111111] font-medium">
-                      {formatDZD(deliveryFee)}
+                      {formatDZD(deliveryFee, lang)}
                     </span>
                   </div>
                   <p className="text-[11px] text-[#7A7770]">
-                    * Tarif de livraison estimatif, confirmé lors de l’appel de
-                    validation.
+                    {t.order.summary.estimatedNote}
                   </p>
                   <div className="pt-3 border-t border-[#E6E2DA] flex justify-between items-baseline">
                     <span className="font-semibold text-[#111111]">
-                      Total à payer à la livraison
+                      {t.order.summary.totalLabel}
                     </span>
                     <span className="text-xl font-semibold text-[#111111]">
-                      {formatDZD(totalAmount)}
+                      {formatDZD(totalAmount, lang)}
                     </span>
                   </div>
                 </div>
@@ -1445,8 +1423,8 @@ export default function App() {
                   className="w-full py-4 px-6 rounded-full bg-[#111111] text-[#F7F6F2] text-sm sm:text-base font-medium hover:bg-[#2A2927] disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {isSubmitting
-                    ? 'Enregistrement en cours...'
-                    : 'Commander et payer à la livraison'}
+                    ? t.order.summary.submitLoading
+                    : t.order.summary.submitIdle}
                 </button>
               </form>
             )}
@@ -1463,15 +1441,15 @@ export default function App() {
           <div className="max-w-3xl mx-auto">
             <div className="mb-10">
               <p className="text-xs uppercase tracking-[0.2em] text-[#8C6D46] font-medium">
-                Questions fréquentes
+                {t.faq.eyebrow}
               </p>
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111111] mt-2">
-                L’essentiel à savoir.
+                {t.faq.title}
               </h2>
             </div>
 
             <div className="divide-y divide-[#E2DDD4] border-y border-[#E2DDD4]">
-              {FAQ_ITEMS.map((item, idx) => {
+              {t.faq.items.map((item, idx) => {
                 const isOpen = openFaqIndex === idx;
                 return (
                   <div key={item.q} className="py-5">
@@ -1479,7 +1457,7 @@ export default function App() {
                       type="button"
                       onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
                       aria-expanded={isOpen}
-                      className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
+                      className="w-full flex items-center justify-between gap-4 text-start cursor-pointer"
                     >
                       <span className="text-sm sm:text-base font-medium text-[#111111]">
                         {item.q}
@@ -1491,7 +1469,7 @@ export default function App() {
                       />
                     </button>
                     {isOpen && (
-                      <p className="mt-3 text-sm text-[#5A5854] leading-relaxed pr-6">
+                      <p className="mt-3 text-sm text-[#5A5854] leading-relaxed pe-6">
                         {item.a}
                       </p>
                     )}
@@ -1509,13 +1487,13 @@ export default function App() {
       <footer className="border-t border-[#E6E2DA] bg-[#EFECE6] py-12 px-4 sm:px-6 lg:px-8 mb-16 md:mb-0">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           <div>
-            <div className="text-sm font-semibold tracking-[0.14em] uppercase text-[#111111]">
+            <div
+              dir="ltr"
+              className="text-sm font-semibold tracking-[0.14em] uppercase text-[#111111] inline-block"
+            >
               TOUCH &amp; CLEAN
             </div>
-            <p className="text-xs text-[#5A5854] mt-2">
-              Livraison disponible sur les 58 wilayas d’Algérie • Paiement à la
-              livraison.
-            </p>
+            <p className="text-xs text-[#5A5854] mt-2">{t.footer.tagline}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-xs sm:text-sm text-[#5A5854]">
@@ -1524,7 +1502,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 hover:text-[#111111] transition-colors"
             >
               <Phone className="w-4 h-4 text-[#8C6D46]" />
-              {PRODUCT_CONFIG.contact.phoneDisplay}
+              <span dir="ltr">{PRODUCT_CONFIG.contact.phoneDisplay}</span>
             </a>
             <a
               href={PRODUCT_CONFIG.contact.whatsappHref}
@@ -1533,7 +1511,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 hover:text-[#111111] transition-colors"
             >
               <MessageCircle className="w-4 h-4 text-[#8C6D46]" />
-              WhatsApp
+              {t.footer.whatsapp}
             </a>
             <a
               href={PRODUCT_CONFIG.contact.instagramHref}
@@ -1542,7 +1520,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 hover:text-[#111111] transition-colors"
             >
               <Instagram className="w-4 h-4 text-[#8C6D46]" />
-              {PRODUCT_CONFIG.contact.instagramHandle}
+              <span dir="ltr">{PRODUCT_CONFIG.contact.instagramHandle}</span>
             </a>
           </div>
 
@@ -1554,12 +1532,12 @@ export default function App() {
             {reducedMotion ? (
               <>
                 <EyeOff className="w-3.5 h-3.5" />
-                Animations réduites : Activé
+                {t.footer.reducedMotionOn}
               </>
             ) : (
               <>
                 <Eye className="w-3.5 h-3.5" />
-                Réduire les animations
+                {t.footer.reducedMotionOff}
               </>
             )}
           </button>
@@ -1574,10 +1552,10 @@ export default function App() {
           <div className="flex items-center justify-between gap-4 max-w-md mx-auto">
             <div>
               <div className="text-[11px] uppercase tracking-wider text-[#5A5854]">
-                Pack complet
+                {t.mobileBar.label}
               </div>
               <div className="text-base font-semibold text-[#111111]">
-                {formatDZD(PRODUCT_CONFIG.unitPrice)}
+                {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
               </div>
             </div>
             <button
@@ -1585,7 +1563,7 @@ export default function App() {
               onClick={scrollToOrder}
               className="px-6 py-3 rounded-full bg-[#111111] text-[#F7F6F2] text-sm font-medium active:scale-[0.98] transition-transform cursor-pointer"
             >
-              Commander
+              {t.mobileBar.cta}
             </button>
           </div>
         </div>

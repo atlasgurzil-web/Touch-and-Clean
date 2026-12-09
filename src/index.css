@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+@layer base {
+  html[dir="rtl"] body {
+    font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  }
+
+  /* Empêche la rupture des ligatures arabes sur les labels espacés */
+  html[dir="rtl"] [class*="tracking-"] {
+    letter-spacing: 0 !important;
+  }
+}
