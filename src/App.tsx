@@ -27,6 +27,8 @@ import heroTravertinImg from './assets/stylus-hero-travertin.jpg';
 import storyDuoDeskImg from './assets/story-duo-desk.jpg';
 import storyCleaningKitImg from './assets/story-cleaning-kit.jpg';
 import storyUsageHandImg from './assets/story-usage-hand.jpg';
+import offerShowcaseImg from './assets/offer-showcase.jpg';
+import orderPackThumbImg from './assets/order-pack-thumb.jpg';
 import scrollVideo from './assets/stylus-scroll.mp4';
 
 // ============================================================================
@@ -288,7 +290,7 @@ function HeroStylusStage({
 
   return (
     <div ref={stageRef} className="relative w-full max-w-[580px] mx-auto select-none">
-      <div className="relative aspect-[4/3] w-full rounded-[28px] bg-[#EFECE6] border border-[#E2DDD4] overflow-hidden shadow-[0_24px_60px_-30px_rgba(17,17,17,0.18)]">
+      <div className="relative aspect-[4/3] w-full rounded-[28px] bg-[#EFECE6] border border-[#E2DDD4] ring-1 ring-inset ring-white/25 overflow-hidden shadow-[0_28px_70px_-30px_rgba(17,17,17,0.24)]">
         <img
           src={heroTravertinImg}
           alt={t.imageAlt}
@@ -298,7 +300,7 @@ function HeroStylusStage({
             transition: reducedMotion ? 'none' : 'transform 120ms ease-out',
           }}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111]/15 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111]/25 via-transparent to-transparent" />
 
         {/* Badges discrets en bas du cadre */}
         <div className="absolute bottom-4 start-4 end-4 flex items-center justify-between text-[11px] tracking-wide uppercase text-[#111111] bg-[#F7F6F2]/90 backdrop-blur-sm px-3.5 py-2 rounded-full border border-[#E2DDD4]">
@@ -649,7 +651,7 @@ function StoryBlock({
       <div className={`lg:col-span-6 ${reverse ? 'lg:order-2' : ''}`}>
         <div
           ref={parallaxRef}
-          className={`rounded-[24px] bg-[#EFECE6] border border-[#E2DDD4] overflow-hidden shadow-[0_18px_45px_-28px_rgba(17,17,17,0.16)] ${
+          className={`rounded-[24px] bg-[#EFECE6] border border-[#E2DDD4] ring-1 ring-inset ring-black/5 overflow-hidden shadow-[0_18px_45px_-28px_rgba(17,17,17,0.16)] transition-shadow duration-300 hover:shadow-[0_24px_55px_-28px_rgba(17,17,17,0.22)] ${
             imageSrc
               ? 'aspect-[4/3]'
               : 'p-8 sm:p-10 aspect-[16/11] flex items-center justify-center'
@@ -1075,24 +1077,36 @@ export default function App() {
                   </ul>
                 </div>
 
-                <div className="lg:col-span-5 lg:border-s lg:border-[#2A2927] lg:ps-10">
-                  <div className="text-xs uppercase tracking-[0.16em] text-[#A39F97]">
-                    {t.offer.priceLabel}
+                <div className="lg:col-span-5 lg:border-s lg:border-[#2A2927] lg:ps-10 space-y-6">
+                  <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-[#2A2927] bg-[#18191B]">
+                    <img
+                      src={offerShowcaseImg}
+                      alt={t.offer.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111]/60 via-transparent to-transparent" />
                   </div>
-                  <div className="text-4xl sm:text-5xl font-semibold tracking-tight mt-2">
-                    {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
-                  </div>
-                  <p className="text-xs text-[#A39F97] mt-2 leading-relaxed">
-                    {t.offer.deliveryNote}
-                  </p>
 
-                  <button
-                    type="button"
-                    onClick={scrollToOrder}
-                    className="mt-7 w-full py-4 px-6 rounded-full bg-[#F7F6F2] text-[#111111] text-sm font-semibold hover:bg-[#EFECE6] transition-colors cursor-pointer"
-                  >
-                    {t.offer.cta}
-                  </button>
+                  <div>
+                    <div className="text-xs uppercase tracking-[0.16em] text-[#A39F97]">
+                      {t.offer.priceLabel}
+                    </div>
+                    <div className="text-4xl sm:text-5xl font-semibold tracking-tight mt-2">
+                      {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
+                    </div>
+                    <p className="text-xs text-[#A39F97] mt-2 leading-relaxed">
+                      {t.offer.deliveryNote}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={scrollToOrder}
+                      className="mt-6 w-full py-4 px-6 rounded-full bg-[#F7F6F2] text-[#111111] text-sm font-semibold hover:bg-[#EFECE6] active:scale-[0.99] transition-all shadow-lg shadow-black/20 cursor-pointer"
+                    >
+                      {t.offer.cta}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1200,6 +1214,26 @@ export default function App() {
                 noValidate
                 className="rounded-[24px] bg-[#F7F6F2] border border-[#E6E2DA] p-6 sm:p-10 space-y-6"
               >
+                <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E6E2DA]">
+                  <img
+                    src={orderPackThumbImg}
+                    alt={t.meta.productName}
+                    loading="lazy"
+                    className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#E2DDD4]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-[#111111] truncate">
+                      {t.meta.productName}
+                    </div>
+                    <div className="text-xs text-[#8C6D46] mt-0.5">
+                      {t.hero.stageLeftBadge} • {t.hero.stageRightBadge}
+                    </div>
+                  </div>
+                  <div className="text-sm sm:text-base font-semibold text-[#111111] shrink-0">
+                    {formatDZD(PRODUCT_CONFIG.unitPrice, lang)}
+                  </div>
+                </div>
+
                 {submitError && (
                   <div
                     role="alert"
