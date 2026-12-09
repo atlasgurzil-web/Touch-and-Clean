@@ -1,8 +1,19 @@
+export type DeliveryMode = 'home' | 'desk';
+
 export interface Wilaya {
   code: string;
   nameFr: string;
   nameAr: string;
   fee: number;
+  deskFee?: number;
+}
+
+/** Retourne le tarif de livraison estimé selon le mode Noest (Domicile ou Stop Desk). */
+export function getWilayaDeliveryFee(wilaya: Wilaya, mode: DeliveryMode): number {
+  if (mode === 'desk') {
+    return wilaya.deskFee ?? Math.max(350, wilaya.fee - 200);
+  }
+  return wilaya.fee;
 }
 
 // Liste officielle des 58 wilayas d'Algérie avec tarifs de livraison estimatifs (DA)
