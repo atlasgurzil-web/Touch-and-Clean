@@ -150,7 +150,10 @@ const OrderService = {
 };
 
 function formatDZD(amount: number, lang: Lang) {
-  return `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${TRANSLATIONS[lang].meta.currency}`;
+  const formatted = amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return lang === 'ar'
+    ? `\u2066${formatted}\u2069 ${TRANSLATIONS[lang].meta.currency}`
+    : `${formatted} ${TRANSLATIONS[lang].meta.currency}`;
 }
 
 // ============================================================================
